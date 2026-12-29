@@ -44,4 +44,17 @@ describe("loadTurnMemory", () => {
     expect(text).not.toContain("Speaker notes");
     expect(text).not.toContain("Team index");
   });
+
+  it("skips the team index for family speakers and keeps this speaker", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mem-"));
+    await mkdir(join(dir, "people"), { recursive: true });
+    await writeFile(join(dir, "MEMORY.md"), "- Quo SMS wording — never load on a kid turn\n");
+    await writeFile(join(dir, "people", "U0B71258QET.md"), "Ava likes movie night.\n");
+
+    const text = await loadTurnMemory(dir, "U0B71258QET", { skipTeamIndex: true });
+    expect(text).toContain("Family speaker turn");
+    expect(text).toContain("Ava likes movie night.");
+    expect(text).not.toContain("Quo SMS");
+    expect(text).not.toContain("Team index");
+  });
 });

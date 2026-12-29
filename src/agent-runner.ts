@@ -17,6 +17,8 @@ export interface RunPromptOptions {
   model?: string;
   timeoutSeconds: number;
   onStdoutLine?: (line: string) => void;
+  /** Per-turn non-secret env (channel / speaker). Slack tokens are still stripped. */
+  extraEnv?: Record<string, string | undefined>;
 }
 
 export interface RunPromptResult {
@@ -38,8 +40,17 @@ export interface AgentRunner {
   stop(key: string): boolean;
 }
 
-function childEnv(cursorApiKey?: string): NodeJS.ProcessEnv {
-  const env = { ...process.env };
+function childEnv(
+  cursorApiKey?: string,
+  extraEnv?: Record<string, string | undefined>,
+): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  if (extraEnv) {
+    for (const [key, value] of Object.entries(extraEnv)) {
+      if (value === undefined || value === "") continue;
+      env[key] = value;
+    }
+  }
   delete env.SLACK_BOT_TOKEN;
   delete env.SLACK_APP_TOKEN;
   // Vault MITM on the bridge process must not reach Cursor's HTTP/2 API
@@ -142,7 +153,7 @@ export class CursorAgentRunner implements AgentRunner {
 
   async runPrompt(opts: RunPromptOptions): Promise<RunPromptResult> {
     const key = opts.chatId ?? "new";
-    const env = childEnv(opts.cursorApiKey);
+    const env = childEnv(opts.cursorApiKey, opts.extraEnv);
 
     let chatId = opts.chatId;
     if (!chatId) {

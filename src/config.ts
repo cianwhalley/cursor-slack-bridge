@@ -30,6 +30,12 @@ export interface BridgeConfig {
   sessionDb: string;
   dmPolicy: DmPolicy;
   allowedUserIds: Set<string>;
+  /**
+   * Family speakers (subset of allowlist, or documented-only ids).
+   * They may DM when allowlisted. Channel / #alert mentions are refused.
+   * Empty = no extra restriction (ops bots).
+   */
+  familyUserIds: Set<string>;
   /** configured = ALERT/OPEN channels only; any = every channel the bot is in (still allowlisted). */
   channelPolicy: ChannelPolicy;
   alertChannels: Set<string>;
@@ -145,6 +151,7 @@ export function loadConfig(envPath?: string): BridgeConfig {
     sessionDb: resolve(process.env.SESSION_DB?.trim() || "./cursor-slack.db"),
     dmPolicy,
     allowedUserIds,
+    familyUserIds: parseIdList(process.env.FAMILY_USER_IDS, "FAMILY_USER_IDS"),
     channelPolicy,
     alertChannels: parseIdList(process.env.ALERT_CHANNELS, "ALERT_CHANNELS"),
     openChannels: parseIdList(process.env.OPEN_CHANNELS, "OPEN_CHANNELS"),

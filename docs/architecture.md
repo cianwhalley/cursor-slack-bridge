@@ -13,7 +13,7 @@ sequenceDiagram
 
   User->>Bolt: DM / mention / thread reply
   Bolt->>Router: handleEvent (async)
-  Router->>Policy: allowlist, mention, participation
+  Router->>Policy: allowlist, family DMs-only, mention, participation
   alt ping / stop / help
     Router->>User: reply, no Cursor
   else agent turn
@@ -29,8 +29,9 @@ sequenceDiagram
 | File | Role |
 |------|------|
 | `src/index.ts` | Bolt app, event subscriptions, Slack API wiring |
-| `src/config.ts` | Env → `BridgeConfig` |
+| `src/config.ts` | Env → `BridgeConfig` (`FAMILY_USER_IDS` = DMs only) |
 | `src/policy.ts` | Engage rules + `ping` / `stop` / `help` |
+| `src/memory-context.ts` | Team `MEMORY.md` inject; skipped for family speakers |
 | `src/router.ts` | Queue, session, agent turn |
 | `src/sessions.ts` | SQLite `(channel, thread) → cursor chat` + participation |
 | `src/agent-runner.ts` | Spawn `agent`; strip Slack tokens from child env |
@@ -47,7 +48,8 @@ sequenceDiagram
 
 - **DMs:** one Cursor chat per Slack thread (`thread_key =` the user's message `ts`). The bot replies *in that thread* so several DM topics can run at once.
 - **Channels:** one Cursor chat per Slack thread (`thread_key = thread_ts`).
-- **Participation:** after the bot engages a channel thread, allowlisted replies continue without `@mention`. Scheduled outbound posts should call `scripts/mark-participated.mjs` (Socket Mode does not echo your own `chat.postMessage`).
+- **Participation:** after the bot engages a channel thread, allowlisted replies continue without `@mention`. Scheduled outbound posts should call `scripts/mark-participated.mjs` (Socket Mode does not echo your own `chat.postMessage`). Family ids on `FAMILY_USER_IDS` never engage channels, including participated ops threads.
+- **Family turns:** skip team `MEMORY.md`. Child env gets `SLACK_TURN_CHANNEL`, `SLACK_TURN_USER`, and `SLACK_FAMILY_TURN=1` (not Slack tokens).
 
 ## Concurrency
 
@@ -61,4 +63,4 @@ Not in-process tenancy. systemd template `cursor-slack@.service` loads `~/.confi
 
 ## Trust flags
 
-The CLI is invoked with `--trust --force` because a Slack-driven session cannot click Cursor’s interactive prompts. Treat `WORKSPACE` as the sandbox: the agent can do what the Unix user can do. Use a dedicated service user.
+The CLI is invoked with `--trust --force` because a Slack-driven session cannot click Cursor’s interactive prompts. Treat `WORKSPACE` as the sandbox: the agent can do what the Unix user can do. Use a dedicated service user. `FAMILY_USER_IDS` and hub evals do not change that Unix user.

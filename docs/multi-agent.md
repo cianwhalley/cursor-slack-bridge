@@ -18,7 +18,7 @@ systemctl --user enable --now cursor-slack@family
 | Slack identity | Own app, `xoxb-` + `xapp-` (one Socket Mode consumer per app) |
 | Hub | Own `WORKSPACE` git checkout |
 | Sessions | Own `SESSION_DB` |
-| Access | Own `ALLOWED_USER_IDS`, `DM_POLICY`, `CHANNEL_POLICY` |
+| Access | Own `ALLOWED_USER_IDS`, optional `FAMILY_USER_IDS`, `DM_POLICY`, `CHANNEL_POLICY` |
 | Cursor | `CURSOR_API_KEY` may be shared; Slack tokens must not be |
 
 The agent child environment **deletes** `SLACK_BOT_TOKEN` and `SLACK_APP_TOKEN` before spawn. That matters when two bots share a Unix user: a prompt that dumps `env` must not exfiltrate the sibling bot.

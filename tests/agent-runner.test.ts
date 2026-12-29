@@ -111,6 +111,9 @@ describe("CursorAgentRunner", () => {
       expect(spawnOpts?.env).not.toHaveProperty("SLACK_BOT_TOKEN");
       expect(spawnOpts?.env).not.toHaveProperty("SLACK_APP_TOKEN");
       expect(spawnOpts?.env?.CURSOR_API_KEY).toBe("k-test");
+      expect(spawnOpts?.env?.SLACK_TURN_CHANNEL).toBe("D123");
+      expect(spawnOpts?.env?.SLACK_TURN_USER).toBe("U_ALLOW");
+      expect(spawnOpts?.env?.SLACK_FAMILY_TURN).toBe("1");
       const line = JSON.stringify({
         type: "assistant",
         message: { role: "assistant", content: [{ type: "text", text: "hi" }] },
@@ -126,6 +129,12 @@ describe("CursorAgentRunner", () => {
       cursorApiKey: "k-test",
       model: "cursor-grok-4.5-high-fast",
       timeoutSeconds: 30,
+      extraEnv: {
+        SLACK_TURN_CHANNEL: "D123",
+        SLACK_TURN_USER: "U_ALLOW",
+        SLACK_FAMILY_TURN: "1",
+        SLACK_BOT_TOKEN: "xoxb-should-not-leak",
+      },
     });
     expect(result.status).toBe("ok");
     expect(result.text).toContain("hi");

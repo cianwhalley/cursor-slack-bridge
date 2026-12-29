@@ -129,6 +129,9 @@ export function shouldEngage(
   if (config.allowedUserIds.size > 0 && !config.allowedUserIds.has(userId)) {
     return { engage: false, reason: "user_not_allowlisted" };
   }
+  if (config.familyUserIds?.has(userId)) {
+    return { engage: false, reason: "family_channels_disabled" };
+  }
 
   const threadTs = (event.thread_ts || messageTs).trim();
   const isThreadReply = Boolean(event.thread_ts && event.thread_ts !== event.ts);

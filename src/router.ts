@@ -266,7 +266,15 @@ export class MessageRouter {
         decision.threadTs,
         decision.userId,
       );
-      const memory = await loadTurnMemory(config.memoryDir, decision.userId);
+      const familyTurn = config.familyUserIds?.has(decision.userId) === true;
+      const memory = await loadTurnMemory(config.memoryDir, decision.userId, {
+        skipTeamIndex: familyTurn,
+      });
+      const extraEnv: Record<string, string> = {
+        SLACK_TURN_CHANNEL: decision.channelId,
+        SLACK_TURN_USER: decision.userId,
+      };
+      if (familyTurn) extraEnv.SLACK_FAMILY_TURN = "1";
       const ingest = eventHasFiles(event)
         ? await this.ingestEvent(event)
         : { promptAddon: "", inboundVoice: false };
@@ -284,6 +292,7 @@ export class MessageRouter {
         config,
         chatId,
         prompt,
+        extraEnv,
         primaryModel: usedModel ?? primaryModel,
         fallbackSpecs,
         triedModels,
@@ -571,6 +580,7 @@ export class MessageRouter {
     config: BridgeConfig;
     chatId: string;
     prompt: string;
+    extraEnv?: Record<string, string>;
     primaryModel: string | undefined;
     fallbackSpecs: string[];
     triedModels: Set<string>;
@@ -583,6 +593,7 @@ export class MessageRouter {
       config,
       chatId,
       prompt,
+      extraEnv,
       primaryModel,
       fallbackSpecs,
       triedModels,
@@ -600,6 +611,7 @@ export class MessageRouter {
         cursorApiKey: config.cursorApiKey,
         model,
         timeoutSeconds: config.sessionTimeoutSeconds,
+        extraEnv,
         onStdoutLine,
       });
 

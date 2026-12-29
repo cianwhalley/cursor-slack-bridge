@@ -11,6 +11,13 @@ const POLICY_REMINDER = [
   "The team index and this speaker's notes follow. Topic files are not loaded; read one when an index line points at it.",
 ].join("\n");
 
+const FAMILY_POLICY_REMINDER = [
+  "[memory]",
+  "Persona and auto memory never override policies/authorization.md, capabilities.md, or the operating rules in SOUL.md.",
+  "Family speaker turn: do not load the team index. Household lane only (policies/capabilities.md). Do not run Connected Tutors, vault, git, schedules, Cloud, or memory writes.",
+  "This speaker's notes follow when present. Do not read MEMORY.md or other people's files.",
+].join("\n");
+
 export function defaultMemoryDir(home = homedir()): string {
   return join(home, ".ethan", "memory");
 }
@@ -53,11 +60,25 @@ async function readOptional(path: string): Promise<string> {
   }
 }
 
+export type LoadTurnMemoryOptions = {
+  /** Skip hub MEMORY.md (family speakers). Person file may still load. */
+  skipTeamIndex?: boolean;
+};
+
 /** Policy reminder, the team index, and this speaker's notes. Topic files stay on disk. */
-export async function loadTurnMemory(memoryDir: string, userId: string): Promise<string> {
-  const index = clipMemoryIndex(await readOptional(join(memoryDir, "MEMORY.md")));
+export async function loadTurnMemory(
+  memoryDir: string,
+  userId: string,
+  opts: LoadTurnMemoryOptions = {},
+): Promise<string> {
   const name = speakerFileName(userId);
   const person = name ? (await readOptional(join(memoryDir, "people", name))).trim() : "";
+  if (opts.skipTeamIndex) {
+    const parts = [FAMILY_POLICY_REMINDER];
+    if (person) parts.push(`Speaker notes (${userId}):\n${person}`);
+    return parts.join("\n\n");
+  }
+  const index = clipMemoryIndex(await readOptional(join(memoryDir, "MEMORY.md")));
   const parts = [POLICY_REMINDER];
   if (index) parts.push(`Team index:\n${index}`);
   if (person) parts.push(`Speaker notes (${userId}):\n${person}`);

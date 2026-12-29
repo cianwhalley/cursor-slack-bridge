@@ -11,8 +11,14 @@ import type { AgentRunner, RunPromptOptions, RunPromptResult } from "./agent-run
 
 type ActiveChild = ChildProcess & { __markStopped?: () => void };
 
-function childEnv(): NodeJS.ProcessEnv {
-  const env = { ...process.env };
+function childEnv(extraEnv?: Record<string, string | undefined>): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  if (extraEnv) {
+    for (const [key, value] of Object.entries(extraEnv)) {
+      if (value === undefined || value === "") continue;
+      env[key] = value;
+    }
+  }
   delete env.SLACK_BOT_TOKEN;
   delete env.SLACK_APP_TOKEN;
   delete env.CURSOR_API_KEY;
@@ -42,7 +48,7 @@ export class OpenCodeAgentRunner implements AgentRunner {
 
     return new Promise((resolve) => {
       const child = spawn(opts.agentBin, args, {
-        env: childEnv(),
+        env: childEnv(opts.extraEnv),
         cwd: opts.workspace,
         stdio: ["ignore", "pipe", "pipe"],
       });

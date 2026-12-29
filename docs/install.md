@@ -60,6 +60,8 @@ systemctl --user enable --now cursor-slack@main
 
 Find your Slack user id in the profile pane (or from a message permalink). Canonical `U…` IDs only — names are rejected.
 
+Optional `FAMILY_USER_IDS`: those users (when also allowlisted) may **DM only**. Team `MEMORY.md` is skipped on their turns. Do not copy every family id from a hub `roles.yaml` into `ALLOWED_USER_IDS`.
+
 ## 5. Smoke
 
 1. DM the bot: `ping` → Pong + workspace path **in a thread** under that ping.

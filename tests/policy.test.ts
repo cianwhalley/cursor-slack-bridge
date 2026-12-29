@@ -24,6 +24,7 @@ function config(over: Partial<BridgeConfig> = {}): BridgeConfig {
     sessionDb: "/tmp/s.db",
     dmPolicy: "allowlist",
     allowedUserIds: new Set(["U_ALLOW"]),
+    familyUserIds: new Set(),
     channelPolicy: "configured",
     alertChannels: new Set(["C_SYSOPS"]),
     openChannels: new Set(),
@@ -260,6 +261,49 @@ describe("shouldEngage", () => {
     );
     expect(d.engage).toBe(true);
     if (d.engage) expect(d.text).toBe("");
+  });
+
+  it("engages DM from a family speaker on the allowlist", () => {
+    const d = shouldEngage(
+      { channel: "D123", channel_type: "im", user: "U_ALLOW", text: "movie night", ts: "1.0" },
+      config({ familyUserIds: new Set(["U_ALLOW"]) }),
+      memParticipation(),
+    );
+    expect(d.engage).toBe(true);
+    if (d.engage) expect(d.isDm).toBe(true);
+  });
+
+  it("ignores family speaker @mention in a configured channel", () => {
+    const d = shouldEngage(
+      { channel: "C_SYSOPS", user: "U_ALLOW", text: `<@${bot}> hi`, ts: "1" },
+      config({ familyUserIds: new Set(["U_ALLOW"]) }),
+      memParticipation(),
+    );
+    expect(d).toEqual({ engage: false, reason: "family_channels_disabled" });
+  });
+
+  it("ignores family speaker reply in a participated ops thread", () => {
+    const d = shouldEngage(
+      {
+        channel: "C_SYSOPS",
+        user: "U_ALLOW",
+        text: "follow up",
+        ts: "100.1",
+        thread_ts: "99.1",
+      },
+      config({ familyUserIds: new Set(["U_ALLOW"]) }),
+      memParticipation([["C_SYSOPS", "99.1"]]),
+    );
+    expect(d).toEqual({ engage: false, reason: "family_channels_disabled" });
+  });
+
+  it("still engages a non-family allowlisted @mention in a channel", () => {
+    const d = shouldEngage(
+      { channel: "C_SYSOPS", user: "U_ALLOW", text: `<@${bot}> fix oauth`, ts: "99.1" },
+      config({ familyUserIds: new Set(["U_FAMILY"]) }),
+      memParticipation(),
+    );
+    expect(d.engage).toBe(true);
   });
 
   it("engages channel @mention that is only a file", () => {

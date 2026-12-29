@@ -20,6 +20,7 @@ Fix: Slack app settings → Socket Mode **enabled**. An `xapp-` token is not eno
 ## Bot ignores me
 
 - Not on `ALLOWED_USER_IDS` (canonical `U…`, not a display name).
+- On `FAMILY_USER_IDS` in a channel (`family_channels_disabled` — family speakers are DMs only).
 - Channel not in `ALERT_CHANNELS` / `OPEN_CHANNELS` while `CHANNEL_POLICY=configured`.
 - Channel message without `@mention` in a thread the bot has never participated in.
 - Event subtype filtered (bot messages, joins). Voice notes are `file_share` and are handled.
